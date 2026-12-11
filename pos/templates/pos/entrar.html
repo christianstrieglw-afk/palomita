@@ -1,0 +1,42 @@
+{% load static %}<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#16a34a">
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" href="{% static 'pos/icono-192.png' %}">
+<title>Entrar · Palomita</title>
+<style>
+  :root { --verde:#16a34a; --tinta:#14231a; --gris:#5f6b63; --fondo:#f4f7f2; }
+  * { box-sizing:border-box; }
+  body { margin:0; min-height:100vh; display:grid; place-items:center; background:var(--fondo);
+         font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color:var(--tinta); }
+  form { width:min(92vw,380px); background:#fff; border-radius:24px; padding:32px 24px;
+         box-shadow:0 10px 30px rgba(20,35,26,.08); }
+  img { width:72px; height:72px; display:block; margin:0 auto 12px; }
+  h1 { text-align:center; margin:0 0 4px; font-size:28px; }
+  p { text-align:center; color:var(--gris); margin:0 0 24px; }
+  label { display:block; font-weight:600; margin:14px 0 6px; }
+  input { width:100%; font-size:18px; padding:14px; border-radius:14px; border:1.5px solid #d5ddd6; }
+  input:focus { outline:none; border-color:var(--verde); }
+  button { width:100%; margin-top:24px; font-size:19px; font-weight:700; padding:16px; border:0;
+           border-radius:16px; background:var(--verde); color:#fff; }
+  .error { background:#fde8e8; color:#9b1c1c; padding:10px 14px; border-radius:12px; margin-bottom:8px; }
+</style>
+</head>
+<body>
+<form method="post">
+  {% csrf_token %}
+  <img src="{% static 'pos/icono-192.png' %}" alt="">
+  <h1>Palomita</h1>
+  <p>Tu punto de venta con CoDi</p>
+  {% if form.errors %}<div class="error">Usuario o contraseña incorrectos</div>{% endif %}
+  <label for="id_username">Usuario</label>
+  <input id="id_username" name="username" autocomplete="username" autocapitalize="none" required>
+  <label for="id_password">Contraseña</label>
+  <input id="id_password" name="password" type="password" autocomplete="current-password" required>
+  <button type="submit">Entrar</button>
+</form>
+</body>
+</html>

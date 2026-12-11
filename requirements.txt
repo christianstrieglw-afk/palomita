@@ -1,0 +1,9 @@
+Django>=5.2,<6
+djangorestframework>=3.15
+psycopg[binary]>=3.2
+requests>=2.32
+standardwebhooks>=1.0
+cryptography>=43
+gunicorn>=23
+whitenoise>=6.7
+segno>=1.6

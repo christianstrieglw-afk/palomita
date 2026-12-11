@@ -1,0 +1,44 @@
+{% load static %}<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#16a34a">
+<title>Ticket #{{ v.folio }} · {{ v.negocio.nombre }}</title>
+<meta property="og:title" content="Ticket #{{ v.folio }} · {{ v.negocio.nombre }}">
+<meta property="og:description" content="Total ${{ v.total }} · Pagado">
+<style>
+  body { margin:0; min-height:100vh; background:#f4f7f2; font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; color:#14231a;
+         display:flex; justify-content:center; padding:24px 14px; box-sizing:border-box; }
+  .ticket { width:min(100%,380px); background:#fff; border-radius:22px; box-shadow:0 10px 30px rgba(20,35,26,.08); overflow:hidden; }
+  .cab { background:#16a34a; color:#fff; text-align:center; padding:22px 18px 18px; }
+  .ok { width:56px; height:56px; border-radius:50%; background:#fff; color:#16a34a; font-size:34px; font-weight:800;
+        display:grid; place-items:center; margin:0 auto 10px; }
+  .cab h1 { margin:0; font-size:22px; }
+  .cab p { margin:4px 0 0; opacity:.9; font-size:14px; }
+  .cuerpo { padding:18px 20px 8px; }
+  .fila { display:flex; justify-content:space-between; gap:12px; padding:9px 0; border-bottom:1px dashed #dfe6e0; }
+  .total { display:flex; justify-content:space-between; font-size:24px; font-weight:800; padding:16px 0 6px; }
+  .pago { text-align:center; color:#0f7a37; background:#dcf5e3; border-radius:12px; padding:10px; margin:10px 0 16px; font-weight:600; }
+  .pie { text-align:center; color:#5f6b63; font-size:13px; padding:0 18px 20px; }
+</style>
+</head>
+<body>
+<div class="ticket">
+  <div class="cab">
+    <div class="ok">✓</div>
+    <h1>{{ v.negocio.nombre }}</h1>
+    <p>Ticket #{{ v.folio }} · {{ fecha|date:"d/m/Y H:i" }}</p>
+  </div>
+  <div class="cuerpo">
+    {% for i in v.items.all %}
+      <div class="fila"><span>{{ i.cantidad }}× {{ i.nombre }}</span><span>${{ i.subtotal|floatformat:2 }}</span></div>
+    {% endfor %}
+    <div class="total"><span>Total</span><span>${{ v.total|floatformat:2 }}</span></div>
+    <div class="pago">{% if v.metodo == "EFECTIVO" %}💵 Pagado en efectivo{% else %}✅ Pagado con CoDi{% endif %}</div>
+  </div>
+  <div class="pie">¡Gracias por tu compra!<br>Ticket generado con Palomita</div>
+</div>
+</body>
+</html>

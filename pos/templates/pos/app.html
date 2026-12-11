@@ -1,0 +1,580 @@
+{% load static %}<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#16a34a">
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" href="{% static 'pos/icono-192.png' %}">
+<link rel="apple-touch-icon" href="{% static 'pos/icono-192.png' %}">
+<title>Palomita</title>
+<style>
+  :root {
+    --verde:#16a34a; --verde-osc:#0f7a37; --verde-claro:#dcf5e3; --tinta:#14231a; --gris:#5f6b63;
+    --linea:#e3e9e4; --fondo:#f4f7f2; --blanco:#fff; --rojo:#c0392b; --ambar:#b7791f;
+    --sombra:0 6px 20px rgba(20,35,26,.08);
+  }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { margin:0; height:100%; }
+  body { background:var(--fondo); color:var(--tinta); font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+         font-size:17px; overscroll-behavior:none; }
+  button { font:inherit; color:inherit; cursor:pointer; border:0; background:none; }
+  input { font:inherit; }
+  .oculto { display:none !important; }
+
+  header { position:sticky; top:0; z-index:5; background:var(--verde); color:#fff;
+           padding:calc(env(safe-area-inset-top) + 12px) 18px 12px; display:flex; align-items:center; gap:10px; }
+  header img { width:30px; height:30px; border-radius:8px; }
+  header h1 { font-size:19px; margin:0; flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .pill { font-size:12px; font-weight:700; padding:4px 10px; border-radius:99px; background:rgba(255,255,255,.2); }
+
+  main { padding:16px 14px calc(170px + env(safe-area-inset-bottom)); max-width:720px; margin:0 auto; }
+  h2 { font-size:22px; margin:6px 2px 14px; }
+  .sub { color:var(--gris); margin:-8px 2px 16px; font-size:15px; }
+
+  /* Productos */
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:12px; }
+  .prod { position:relative; background:var(--blanco); border-radius:20px; padding:16px 12px; text-align:center;
+          box-shadow:var(--sombra); min-height:132px; display:flex; flex-direction:column; align-items:center; justify-content:center;
+          transition:transform .08s; user-select:none; }
+  .prod:active { transform:scale(.96); }
+  .prod .emo { font-size:40px; line-height:1; }
+  .prod .nom { font-weight:700; margin-top:8px; font-size:17px; }
+  .prod .pre { color:var(--gris); margin-top:2px; }
+  .prod .cnt { position:absolute; top:8px; right:8px; background:var(--verde); color:#fff; font-weight:800;
+               min-width:30px; height:30px; border-radius:99px; display:grid; place-items:center; font-size:15px; }
+  .prod.libre { background:var(--verde-claro); box-shadow:none; border:2px dashed #9fd8b0; }
+
+  /* Barra de cobro */
+  .barra { position:fixed; left:0; right:0; bottom:calc(64px + env(safe-area-inset-bottom)); z-index:6; padding:10px 14px; }
+  .barra-in { max-width:720px; margin:0 auto; background:var(--tinta); color:#fff; border-radius:20px; padding:10px 10px 10px 18px;
+              display:flex; align-items:center; gap:12px; box-shadow:0 10px 30px rgba(0,0,0,.25); }
+  .barra .info { flex:1; }
+  .barra .info small { display:block; opacity:.7; font-size:13px; }
+  .barra .info b { font-size:24px; }
+  .barra .limpiar { opacity:.7; padding:10px; font-size:14px; }
+  .btn-cobrar { background:var(--verde); color:#fff; font-weight:800; font-size:19px; padding:14px 22px; border-radius:16px; }
+
+  /* Navegación */
+  nav { position:fixed; left:0; right:0; bottom:0; z-index:7; background:var(--blanco); border-top:1px solid var(--linea);
+        display:flex; padding-bottom:env(safe-area-inset-bottom); }
+  nav button { flex:1; padding:9px 0 10px; font-size:12px; font-weight:600; color:var(--gris); display:flex; flex-direction:column; align-items:center; gap:2px; }
+  nav button span { font-size:22px; }
+  nav button.activo { color:var(--verde); }
+
+  /* Tarjetas y formularios */
+  .card { background:var(--blanco); border-radius:20px; padding:18px; box-shadow:var(--sombra); margin-bottom:14px; }
+  .campo { margin-bottom:14px; }
+  .campo label { display:block; font-weight:600; margin-bottom:6px; font-size:15px; }
+  .campo input { width:100%; font-size:18px; padding:13px 14px; border-radius:14px; border:1.5px solid #d5ddd6; background:#fff; }
+  .campo input:focus { outline:none; border-color:var(--verde); }
+  .fila { display:flex; gap:10px; }
+  .fila .campo { flex:1; }
+  .btn { width:100%; padding:15px; border-radius:16px; font-weight:800; font-size:18px; background:var(--verde); color:#fff; }
+  .btn.sec { background:var(--verde-claro); color:var(--verde-osc); }
+  .btn.peligro { background:#fde8e8; color:var(--rojo); }
+  .error { background:#fde8e8; color:#9b1c1c; padding:10px 14px; border-radius:12px; margin-bottom:12px; font-size:15px; }
+  .aviso { background:#fff6e0; color:#7a5300; padding:12px 14px; border-radius:14px; margin-bottom:14px; font-size:15px; }
+
+  /* Hojas (modales) */
+  .velo { position:fixed; inset:0; z-index:20; background:rgba(10,20,14,.45); display:flex; align-items:flex-end; justify-content:center; }
+  .hoja { width:100%; max-width:560px; background:var(--fondo); border-radius:28px 28px 0 0; padding:20px 18px calc(22px + env(safe-area-inset-bottom));
+          max-height:94vh; overflow:auto; animation:sube .2s ease-out; }
+  @keyframes sube { from { transform:translateY(40px); opacity:.5 } to { transform:none; opacity:1 } }
+  .hoja .cerrar { float:right; font-size:26px; color:var(--gris); padding:0 6px; }
+  .total-grande { text-align:center; font-size:48px; font-weight:800; margin:8px 0 2px; letter-spacing:-1px; }
+  .metodos { display:grid; gap:12px; margin-top:18px; }
+  .metodo { background:var(--blanco); border-radius:20px; padding:18px; display:flex; align-items:center; gap:14px; text-align:left; box-shadow:var(--sombra); }
+  .metodo span.i { font-size:34px; }
+  .metodo b { display:block; font-size:19px; }
+  .metodo small { color:var(--gris); }
+  .metodo.destacado { border:2.5px solid var(--verde); }
+
+  .qr { background:#fff; border-radius:24px; padding:14px; margin:14px auto; width:min(80vw,330px); box-shadow:var(--sombra); }
+  .qr img { width:100%; display:block; }
+  .esperando { text-align:center; color:var(--gris); display:flex; align-items:center; justify-content:center; gap:10px; margin:6px 0 16px; }
+  .punto { width:10px; height:10px; border-radius:50%; background:var(--verde); animation:late 1s infinite; }
+  @keyframes late { 50% { opacity:.25; transform:scale(.7) } }
+
+  .exito { text-align:center; padding:26px 0 10px; }
+  .exito .palomita { width:120px; height:120px; border-radius:50%; background:var(--verde); color:#fff; font-size:72px;
+                     display:grid; place-items:center; margin:0 auto 16px; animation:pop .35s ease-out; }
+  @keyframes pop { 0% { transform:scale(.3) } 70% { transform:scale(1.1) } 100% { transform:scale(1) } }
+  .exito h3 { font-size:30px; margin:0; }
+  .exito p { color:var(--gris); margin:6px 0 20px; }
+
+  /* Teclado de monto libre */
+  .teclado { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-top:14px; }
+  .teclado button { background:var(--blanco); border-radius:16px; padding:16px 0; font-size:26px; font-weight:700; box-shadow:var(--sombra); }
+
+  /* Corte */
+  .kpis { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:14px; }
+  .kpi { background:var(--blanco); border-radius:20px; padding:16px; box-shadow:var(--sombra); }
+  .kpi small { color:var(--gris); display:block; font-size:14px; }
+  .kpi b { font-size:26px; }
+  .kpi.total { grid-column:1/-1; background:var(--verde); color:#fff; }
+  .kpi.total small { color:rgba(255,255,255,.85); }
+  .kpi.total b { font-size:40px; }
+  .lista { list-style:none; margin:0; padding:0; }
+  .lista li { display:flex; align-items:center; gap:10px; padding:12px 2px; border-bottom:1px solid var(--linea); }
+  .lista li:last-child { border-bottom:0; }
+  .lista .grow { flex:1; min-width:0; }
+  .lista small { color:var(--gris); display:block; }
+  .etq { font-size:12px; font-weight:700; padding:3px 9px; border-radius:99px; background:var(--verde-claro); color:var(--verde-osc); white-space:nowrap; }
+  .etq.pend { background:#fff3d6; color:var(--ambar); }
+  .etq.canc { background:#eee; color:#777; }
+  .etq.sosp { background:#fde8e8; color:var(--rojo); }
+  .x { color:var(--rojo); font-size:22px; padding:4px 8px; }
+  .vacio { text-align:center; color:var(--gris); padding:40px 10px; }
+  .vacio span { font-size:48px; display:block; margin-bottom:8px; }
+
+
+  /* Botón de voz */
+  .mic { position:fixed; right:18px; bottom:calc(150px + env(safe-area-inset-bottom)); z-index:8; width:68px; height:68px; border-radius:50%;
+         background:var(--tinta); color:#fff; font-size:30px; box-shadow:0 10px 26px rgba(0,0,0,.3); display:grid; place-items:center; }
+  .mic.sin-carrito { bottom:calc(84px + env(safe-area-inset-bottom)); }
+  .onda { width:110px; height:110px; border-radius:50%; background:var(--verde); color:#fff; font-size:48px; display:grid; place-items:center;
+          margin:18px auto; animation:onda 1.2s infinite; }
+  @keyframes onda { 0% { box-shadow:0 0 0 0 rgba(22,163,74,.55) } 100% { box-shadow:0 0 0 30px rgba(22,163,74,0) } }
+  .dicho { text-align:center; font-size:20px; min-height:30px; color:var(--tinta); margin:4px 0 14px; font-style:italic; }
+  .toast { position:fixed; left:50%; top:calc(env(safe-area-inset-top) + 70px); transform:translateX(-50%); z-index:40;
+           background:var(--tinta); color:#fff; padding:12px 18px; border-radius:14px; box-shadow:var(--sombra); max-width:90vw; }
+</style>
+</head>
+<body>
+<header>
+  <img src="{% static 'pos/icono-192.png' %}" alt="">
+  <h1 id="titulo">Palomita</h1>
+  {% if simulado %}<span class="pill" title="Pagos simulados, sin dinero real">Modo prueba</span>{% endif %}
+</header>
+
+<main>
+  <!-- Registro del negocio -->
+  <section id="v-registro" class="oculto">
+    <h2>¡Bienvenido! 👋</h2>
+    <p class="sub">Empecemos con el nombre de tu negocio.</p>
+    <div class="card">
+      <div id="reg-error" class="error oculto"></div>
+      <div class="campo"><label>Nombre del negocio</label><input id="reg-nombre" placeholder="Ej. Elotes Don Pepe" maxlength="120"></div>
+      <button class="btn" onclick="registrarNegocio()">Continuar</button>
+    </div>
+  </section>
+
+  <!-- Vender -->
+  <section id="v-vender" class="oculto">
+    <div id="aviso-cuenta" class="aviso oculto"></div>
+    <div class="grid" id="grid"></div>
+  </section>
+
+  <!-- Corte -->
+  <section id="v-corte" class="oculto">
+    <h2>Corte de hoy</h2>
+    <div class="kpis" id="kpis"></div>
+    <div class="card"><b>Lo más vendido</b><ul class="lista" id="top"></ul></div>
+    <div class="card"><b>Ventas de hoy</b><ul class="lista" id="hist"></ul></div>
+  </section>
+
+  <!-- Productos -->
+  <section id="v-productos" class="oculto">
+    <h2>Mis productos</h2>
+    <div class="card">
+      <div id="prod-error" class="error oculto"></div>
+      <div class="fila">
+        <div class="campo" style="flex:0 0 76px"><label>Ícono</label><input id="p-emoji" value="🌽" maxlength="4" style="text-align:center"></div>
+        <div class="campo"><label>Nombre</label><input id="p-nombre" placeholder="Elote" maxlength="60"></div>
+      </div>
+      <div class="campo"><label>Precio</label><input id="p-precio" inputmode="decimal" placeholder="40"></div>
+      <button class="btn" onclick="agregarProducto()">Agregar producto</button>
+    </div>
+    <div class="card"><ul class="lista" id="lista-prod"></ul></div>
+  </section>
+
+  <!-- Ajustes -->
+  <section id="v-ajustes" class="oculto">
+    <h2>Mi cuenta</h2>
+    <div class="card">
+      <b>¿Dónde recibes tu dinero?</b>
+      <p class="sub" style="margin:6px 0 14px">Los pagos con CoDi llegan directo a tu cuenta, en cualquier banco. Sin comisiones.</p>
+      <div id="cuenta-estado"></div>
+      <div id="cta-error" class="error oculto"></div>
+      <div class="campo"><label>Nombre del titular (como aparece en tu banco)</label><input id="cta-titular" maxlength="255"></div>
+      <div class="campo"><label>CLABE (18 dígitos)</label><input id="cta-clabe" inputmode="numeric" maxlength="22" placeholder="012 180 0000000000 0"></div>
+      <button class="btn" onclick="registrarCuenta()">Guardar cuenta</button>
+    </div>
+    <div class="card">
+      <div class="campo"><label>Nombre del negocio</label><input id="aj-nombre" maxlength="120"></div>
+      <button class="btn sec" onclick="renombrar()">Guardar nombre</button>
+    </div>
+    <form method="post" action="/salir/">{% csrf_token %}<button class="btn peligro" type="submit">Cerrar sesión</button></form>
+  </section>
+</main>
+
+<div class="barra oculto" id="barra">
+  <div class="barra-in">
+    <div class="info"><small id="barra-cnt"></small><b id="barra-total"></b></div>
+    <button class="limpiar" onclick="limpiar()">Borrar</button>
+    <button class="btn-cobrar" onclick="abrirCobro()">Cobrar</button>
+  </div>
+</div>
+
+<button class="mic oculto sin-carrito" id="mic" onclick="escuchar()" aria-label="Pedir con la voz">🎙️</button>
+
+<nav id="nav" class="oculto">
+  <button data-v="vender" class="activo"><span>🛒</span>Vender</button>
+  <button data-v="corte"><span>📊</span>Corte</button>
+  <button data-v="productos"><span>🏷️</span>Productos</button>
+  <button data-v="ajustes"><span>⚙️</span>Cuenta</button>
+</nav>
+
+<div class="velo oculto" id="velo"><div class="hoja" id="hoja"></div></div>
+<div class="toast oculto" id="toast"></div>
+
+<script>
+const SIMULADO = {{ simulado|yesno:"true,false" }};
+const $ = (id) => document.getElementById(id);
+const pesos = (n) => "$" + Number(n).toLocaleString("es-MX", { minimumFractionDigits: Number(n) % 1 ? 2 : 0, maximumFractionDigits: 2 });
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+let estado = { negocio: null, cuenta: null, productos: [], carrito: new Map(), libre: [] };
+let sondeo = null;
+
+function cookie(n) { return (document.cookie.match("(^|;)\\s*" + n + "=([^;]*)") || [])[2]; }
+async function api(url, opts = {}) {
+  const r = await fetch(url, {
+    method: opts.method || "GET",
+    headers: { "Content-Type": "application/json", "X-CSRFToken": cookie("csrftoken") || "" },
+    body: opts.body ? JSON.stringify(opts.body) : undefined,
+    credentials: "same-origin",
+  });
+  if (r.status === 403 && !opts.silencio) { location.href = "/entrar/"; throw new Error("sesión"); }
+  const data = r.status === 204 ? {} : await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(data.error || "Algo salió mal, intenta de nuevo");
+  return data;
+}
+function toast(msg) { const t = $("toast"); t.textContent = msg; t.classList.remove("oculto"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.add("oculto"), 2600); }
+function mostrarError(id, msg) { const e = $(id); e.textContent = msg; e.classList.toggle("oculto", !msg); }
+
+// ---------- Voz y vibración ----------
+let vozLista = false;
+function prepararVoz() {  // los navegadores piden un toque del usuario antes de hablar
+  if (vozLista || !("speechSynthesis" in window)) return;
+  const u = new SpeechSynthesisUtterance(" "); u.volume = 0; speechSynthesis.speak(u); vozLista = true;
+}
+function anunciar(total) {
+  const n = Number(total), p = Math.floor(n), c = Math.round((n - p) * 100);
+  const cent = `${c} ${c === 1 ? "centavo" : "centavos"}`;
+  let texto = p === 0 ? `Recibiste ${cent}` : `Recibiste ${p} ${p === 1 ? "peso" : "pesos"}` + (c ? ` con ${cent}` : "");
+  if ("speechSynthesis" in window) {
+    const u = new SpeechSynthesisUtterance(texto);
+    u.lang = "es-MX";
+    const v = speechSynthesis.getVoices().find((v) => v.lang.startsWith("es-MX")) || speechSynthesis.getVoices().find((v) => v.lang.startsWith("es"));
+    if (v) u.voice = v;
+    speechSynthesis.speak(u);
+  }
+  if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+}
+
+// ---------- Navegación ----------
+function ver(v) {
+  for (const s of ["registro", "vender", "corte", "productos", "ajustes"]) $("v-" + s).classList.toggle("oculto", s !== v);
+  document.querySelectorAll("nav button").forEach((b) => b.classList.toggle("activo", b.dataset.v === v));
+  $("barra").classList.toggle("oculto", v !== "vender" || totalCarrito() === 0);
+  $("mic").classList.toggle("oculto", v !== "vender" || !estado.productos.length);
+  if (v === "corte") cargarCorte();
+  if (v === "productos") pintarListaProductos();
+  if (v === "ajustes") pintarAjustes();
+  window.scrollTo(0, 0);
+}
+document.querySelectorAll("nav button").forEach((b) => b.onclick = () => ver(b.dataset.v));
+
+// ---------- Inicio ----------
+async function iniciar() {
+  const d = await api("/api/pos/negocio/");
+  estado.negocio = d.negocio; estado.cuenta = d.cuenta;
+  if (!d.negocio) { ver("registro"); return; }
+  $("titulo").textContent = d.negocio.nombre;
+  $("nav").classList.remove("oculto");
+  estado.productos = await api("/api/pos/productos/");
+  pintarGrid(); pintarAvisoCuenta();
+  ver(estado.productos.length ? "vender" : "productos");
+  if (!estado.productos.length) toast("Agrega tus productos para empezar a vender");
+}
+async function registrarNegocio() {
+  try { await api("/api/pos/negocio/", { method: "POST", body: { nombre: $("reg-nombre").value } }); iniciar(); }
+  catch (e) { mostrarError("reg-error", e.message); }
+}
+function pintarAvisoCuenta() {
+  const c = estado.cuenta, a = $("aviso-cuenta");
+  if (!c) { a.innerHTML = "💳 Para cobrar con CoDi, registra tu cuenta en <b>Cuenta</b>. Mientras, puedes registrar ventas en efectivo."; }
+  else if (c.estado === "PENDING") { a.innerHTML = "⏳ Tu cuenta está en activación con CoDi (puede tardar unos días). Mientras, registra ventas en efectivo."; }
+  else if (c.estado === "ERROR") { a.innerHTML = "⚠️ Hubo un problema con tu cuenta: " + esc(c.error || "revisa tu CLABE"); }
+  else { a.innerHTML = ""; }
+  a.classList.toggle("oculto", !a.innerHTML);
+}
+
+// ---------- Vender ----------
+function pintarGrid() {
+  const g = $("grid");
+  g.innerHTML = estado.productos.map((p) => {
+    const n = estado.carrito.get(p.id) || 0;
+    return `<button class="prod" onclick="sumar(${p.id})">${n ? `<span class="cnt">${n}</span>` : ""}
+      <span class="emo">${esc(p.emoji)}</span><span class="nom">${esc(p.nombre)}</span><span class="pre">${pesos(p.precio)}</span></button>`;
+  }).join("") + `<button class="prod libre" onclick="abrirLibre()"><span class="emo">⌨️</span><span class="nom">Otro monto</span>
+      <span class="pre">${estado.libre.length ? estado.libre.map((x) => pesos(x)).join(" + ") : "Escribe el precio"}</span></button>`;
+  pintarBarra();
+}
+function sumar(id) { prepararVoz(); estado.carrito.set(id, (estado.carrito.get(id) || 0) + 1); if (navigator.vibrate) navigator.vibrate(15); pintarGrid(); }
+function totalCarrito() {
+  let t = estado.libre.reduce((a, b) => a + b, 0);
+  for (const [id, c] of estado.carrito) { const p = estado.productos.find((x) => x.id === id); if (p) t += Number(p.precio) * c; }
+  return Math.round(t * 100) / 100;
+}
+function contarCarrito() { let n = estado.libre.length; for (const c of estado.carrito.values()) n += c; return n; }
+function pintarBarra() {
+  const t = totalCarrito(), n = contarCarrito();
+  $("barra-cnt").textContent = `${n} ${n === 1 ? "artículo" : "artículos"}`;
+  $("barra-total").textContent = pesos(t);
+  $("barra").classList.toggle("oculto", !n || $("v-vender").classList.contains("oculto"));
+  $("mic").classList.toggle("sin-carrito", !n);
+}
+function limpiar() { estado.carrito.clear(); estado.libre = []; pintarGrid(); }
+
+function abrirHoja(html) { $("hoja").innerHTML = html; $("velo").classList.remove("oculto"); }
+function cerrarHoja() { $("velo").classList.add("oculto"); clearInterval(sondeo); sondeo = null; }
+$("velo").addEventListener("click", (e) => { if (e.target.id === "velo" && !sondeo) cerrarHoja(); });
+
+// Monto libre con teclado grande
+let libreTxt = "";
+function abrirLibre() {
+  prepararVoz(); libreTxt = "";
+  abrirHoja(`<button class="cerrar" onclick="cerrarHoja()">×</button><h2>Otro monto</h2>
+    <div class="total-grande" id="libre-v">$0</div>
+    <div class="teclado">${[1,2,3,4,5,6,7,8,9,".",0,"⌫"].map((k) => `<button onclick="tecla('${k}')">${k}</button>`).join("")}</div>
+    <button class="btn" style="margin-top:16px" onclick="agregarLibre()">Agregar</button>`);
+}
+function tecla(k) {
+  if (k === "⌫") libreTxt = libreTxt.slice(0, -1);
+  else if (k === "." && (libreTxt.includes(".") || !libreTxt)) return;
+  else if (libreTxt.includes(".") && libreTxt.split(".")[1].length >= 2) return;
+  else if (libreTxt.length < 9) libreTxt += k;
+  $("libre-v").textContent = "$" + (libreTxt || "0");
+}
+function agregarLibre() { const v = Number(libreTxt); if (v > 0) { estado.libre.push(Math.round(v * 100) / 100); pintarGrid(); } cerrarHoja(); }
+
+// ---------- Cobrar ----------
+function itemsVenta() {
+  const items = [...estado.carrito].map(([producto, cantidad]) => ({ producto, cantidad }));
+  estado.libre.forEach((precio) => items.push({ nombre: "Varios", precio, cantidad: 1 }));
+  return items;
+}
+function abrirCobro() {
+  prepararVoz();
+  const t = totalCarrito(), codiOk = estado.cuenta && estado.cuenta.estado === "ACTIVE";
+  abrirHoja(`<button class="cerrar" onclick="cerrarHoja()">×</button>
+    <p class="sub" style="text-align:center;margin:6px 0 0">Total a cobrar</p>
+    <div class="total-grande">${pesos(t)}</div>
+    <div id="cobro-error" class="error oculto"></div>
+    <div class="metodos">
+      <button class="metodo destacado" ${codiOk ? "" : "disabled style='opacity:.45'"} onclick="cobrar('CODI_QR')"><span class="i">📱</span>
+        <div><b>QR de CoDi</b><small>El cliente escanea con la app de su banco</small></div></button>
+      <button class="metodo" ${codiOk ? "" : "disabled style='opacity:.45'"} onclick="pedirCelular()"><span class="i">📲</span>
+        <div><b>Cobro a su celular</b><small>Le llega el cobro a su banco</small></div></button>
+      <button class="metodo" onclick="cobrar('EFECTIVO')"><span class="i">💵</span>
+        <div><b>Efectivo</b><small>Solo se registra la venta</small></div></button>
+    </div>
+    ${codiOk ? "" : `<p class="sub" style="text-align:center;margin-top:14px">Para cobrar con CoDi, activa tu cuenta en <b>Cuenta</b>.</p>`}`);
+}
+function pedirCelular() {
+  abrirHoja(`<button class="cerrar" onclick="abrirCobro()">‹</button><h2>Celular del cliente</h2>
+    <div id="cobro-error" class="error oculto"></div>
+    <div class="campo"><input id="tel" inputmode="numeric" maxlength="14" placeholder="477 123 4567" autofocus></div>
+    <button class="btn" onclick="cobrar('CODI_CEL', $('tel').value)">Enviar cobro de ${pesos(totalCarrito())}</button>`);
+  setTimeout(() => $("tel") && $("tel").focus(), 100);
+}
+async function cobrar(metodo, telefono = "") {
+  try {
+    const v = await api("/api/pos/ventas/", { method: "POST", body: { items: itemsVenta(), metodo, telefono } });
+    limpiar();
+    if (v.estado === "PAGADA") return mostrarPagado(v);
+    mostrarEsperando(v);
+  } catch (e) { mostrarError("cobro-error", e.message); }
+}
+function mostrarEsperando(v) {
+  const qr = v.tiene_qr ? `<div class="qr"><img src="/api/pos/ventas/${v.id}/qr.svg" alt="QR de cobro"></div>
+      <p class="sub" style="text-align:center;margin:0">Pídele al cliente que lo escanee con la app de su banco</p>`
+    : `<div class="vacio" style="padding:24px 0 10px"><span>📲</span>Le enviamos el cobro al celular del cliente.<br>Que lo abra en la app de su banco.</div>`;
+  abrirHoja(`<h2 style="text-align:center;margin-bottom:0">Venta #${v.folio}</h2>
+    <div class="total-grande">${pesos(v.total)}</div>${qr}
+    <div class="esperando"><span class="punto"></span>Esperando el pago…</div>
+    ${SIMULADO ? `<button class="btn sec" style="margin-bottom:10px" onclick="simular('${v.id}')">🧪 Simular que el cliente pagó</button>` : ""}
+    <button class="btn peligro" onclick="cancelar('${v.id}')">Cancelar venta</button>`);
+  clearInterval(sondeo);
+  sondeo = setInterval(async () => {
+    try {
+      const r = await api(`/api/pos/ventas/${v.id}/`, { silencio: true });
+      if (r.estado === "PAGADA") { clearInterval(sondeo); sondeo = null; mostrarPagado(r); }
+      else if (r.estado === "SOSPECHOSA") { clearInterval(sondeo); sondeo = null; mostrarSospechosa(r); }
+      else if (r.estado === "CANCELADA") { clearInterval(sondeo); sondeo = null; cerrarHoja(); }
+    } catch (e) { /* sin red: se reintenta */ }
+  }, 1500);
+}
+function mostrarPagado(v) {
+  clearInterval(sondeo); sondeo = null;
+  const efectivo = v.metodo === "EFECTIVO";
+  abrirHoja(`<div class="exito"><div class="palomita">✓</div>
+      <h3>${efectivo ? "Venta registrada" : "¡Recibiste " + pesos(v.total) + "!"}</h3>
+      <p>Venta #${v.folio} · ${esc(v.metodo_texto)}${efectivo ? " · " + pesos(v.total) : ""}</p></div>
+    <div id="wa-error" class="error oculto"></div>
+    <div class="campo" id="wa-campo" style="${v.telefono ? "display:none" : ""}"><input id="wa-tel" inputmode="numeric" maxlength="14" placeholder="WhatsApp del cliente (opcional)" value="${esc(v.telefono || "")}"></div>
+    <button class="btn sec" style="margin-bottom:10px" onclick="mandarTicket('${v.id}')">🧾 Mandar ticket por WhatsApp</button>
+    <button class="btn" onclick="cerrarHoja()">Nueva venta</button>`);
+  if (!efectivo) anunciar(v.total); else if (navigator.vibrate) navigator.vibrate(60);
+}
+function mostrarSospechosa(v) {
+  abrirHoja(`<div class="exito"><div class="palomita" style="background:var(--rojo)">!</div>
+      <h3>Revisa este pago</h3><p>${esc(v.nota || "El aviso de pago no coincide con la venta.")}<br>Confirma en la app de tu banco antes de entregar.</p></div>
+    <button class="btn" onclick="cerrarHoja()">Entendido</button>`);
+  if (navigator.vibrate) navigator.vibrate([400, 150, 400]);
+}
+async function mandarTicket(id) {
+  try {
+    const r = await api(`/api/pos/ventas/${id}/whatsapp/`, { method: "POST", body: { telefono: $("wa-tel").value } });
+    window.open(r.whatsapp, "_blank");
+  } catch (e) { mostrarError("wa-error", e.message); $("wa-campo").style.display = ""; }
+}
+async function simular(id) { try { mostrarPagado(await api(`/api/pos/ventas/${id}/simular-pago/`, { method: "POST" })); } catch (e) { toast(e.message); } }
+async function cancelar(id) { try { await api(`/api/pos/ventas/${id}/cancelar/`, { method: "POST" }); } catch (e) {} cerrarHoja(); toast("Venta cancelada"); }
+
+
+// ---------- Pedir con la voz ----------
+const Reconocedor = window.SpeechRecognition || window.webkitSpeechRecognition;
+function hablar(texto) {
+  if (!("speechSynthesis" in window)) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(texto); u.lang = "es-MX";
+  const v = speechSynthesis.getVoices().find((v) => v.lang.startsWith("es-MX")) || speechSynthesis.getVoices().find((v) => v.lang.startsWith("es"));
+  if (v) u.voice = v;
+  speechSynthesis.speak(u);
+}
+function escuchar() {
+  prepararVoz();
+  if (!Reconocedor) return pedirPorTexto("Tu navegador no permite dictar aquí (se necesita Chrome y una conexión segura https). Escribe el pedido:");
+  const r = new Reconocedor();
+  r.lang = "es-MX"; r.interimResults = true; r.maxAlternatives = 1;
+  let final = "";
+  abrirHoja(`<button class="cerrar" onclick="cerrarHoja()">×</button><h2 style="text-align:center">Te escucho…</h2>
+    <div class="onda">🎙️</div><div class="dicho" id="dicho">Di algo como “dos elotes y un refresco”</div>
+    <button class="btn sec" onclick="pedirPorTexto()">Mejor lo escribo</button>`);
+  r.onresult = (e) => {
+    const t = [...e.results].map((x) => x[0].transcript).join(" ");
+    if ($("dicho")) $("dicho").textContent = "“" + t + "”";
+    if (e.results[e.results.length - 1].isFinal) final = t;
+  };
+  r.onerror = (e) => { if (e.error === "not-allowed") pedirPorTexto("No tengo permiso para usar el micrófono. Escribe el pedido:"); };
+  r.onend = () => { if (final) procesarPedido(final); };
+  window._rec = r; r.start();
+}
+function pedirPorTexto(aviso = "Escribe el pedido:") {
+  if (window._rec) try { window._rec.abort(); } catch (e) {}
+  abrirHoja(`<button class="cerrar" onclick="cerrarHoja()">×</button><h2>Pedido rápido</h2>
+    <p class="sub" style="margin:0 2px 12px">${esc(aviso)}</p>
+    <div class="campo"><input id="pedido-txt" placeholder="2 elotes y 1 refresco en efectivo"></div>
+    <button class="btn" onclick="procesarPedido($('pedido-txt').value)">Listo</button>`);
+  setTimeout(() => $("pedido-txt") && $("pedido-txt").focus(), 100);
+}
+async function procesarPedido(texto) {
+  if (!texto || !texto.trim()) return cerrarHoja();
+  try {
+    const r = await api("/api/pos/voz/", { method: "POST", body: { texto } });
+    if (!r.items.length) {
+      hablar("No te entendí");
+      return pedirPorTexto(`No encontré productos en “${texto}”. Intenta otra vez o escríbelo:`);
+    }
+    estado.carrito.clear(); estado.libre = [];
+    r.items.forEach((i) => estado.carrito.set(i.producto, i.cantidad));
+    pintarGrid();
+    const t = totalCarrito();
+    const resumen = r.items.map((i) => `${i.cantidad} ${i.nombre}`).join(", ");
+    hablar(`${resumen}. Son ${Math.round(t * 100) / 100} pesos`);
+    const nombres = { CODI_QR: "📱 Cobrar con QR de CoDi", CODI_CEL: "📲 Enviar cobro a su celular", EFECTIVO: "💵 Registrar en efectivo" };
+    const codiOk = estado.cuenta && estado.cuenta.estado === "ACTIVE";
+    const metodo = r.metodo && (r.metodo === "EFECTIVO" || codiOk) ? r.metodo : null;
+    abrirHoja(`<button class="cerrar" onclick="cerrarHoja()">×</button>
+      <p class="sub" style="text-align:center;margin:6px 0 0">“${esc(texto)}”</p>
+      <div class="total-grande">${pesos(t)}</div>
+      <div class="card"><ul class="lista">${r.items.map((i) => `<li><span style="font-size:26px">${esc(i.emoji || "🛒")}</span>
+        <div class="grow"><b>${i.cantidad} × ${esc(i.nombre)}</b></div><span>${pesos(Number(i.precio) * i.cantidad)}</span></li>`).join("")}</ul></div>
+      ${r.no_entendi.length ? `<div class="aviso">No encontré: ${r.no_entendi.map(esc).join(", ")}</div>` : ""}
+      <div id="cobro-error" class="error oculto"></div>
+      ${metodo ? `<button class="btn" style="margin-bottom:10px" onclick="cobrar('${metodo}', '${r.telefono}')">${nombres[metodo]}</button>
+                  <button class="btn sec" onclick="abrirCobro()">Otra forma de pago</button>`
+               : `<button class="btn" onclick="abrirCobro()">Cobrar</button>`}`);
+  } catch (e) { toast(e.message); }
+}
+
+// ---------- Corte ----------
+async function cargarCorte() {
+  try {
+    const [c, vs] = await Promise.all([api("/api/pos/corte/"), api("/api/pos/ventas/")]);
+    const m = c.por_metodo, codi = Number(m.CODI_QR.total) + Number(m.CODI_CEL.total);
+    $("kpis").innerHTML = `
+      <div class="kpi total"><small>Vendiste hoy</small><b>${pesos(c.total)}</b><small>${c.ventas} ${c.ventas === 1 ? "venta" : "ventas"}</small></div>
+      <div class="kpi"><small>📱 CoDi (en tu banco)</small><b>${pesos(codi)}</b></div>
+      <div class="kpi"><small>💵 Efectivo (en tu caja)</small><b>${pesos(m.EFECTIVO.total)}</b></div>
+      ${c.por_revisar ? `<div class="kpi" style="grid-column:1/-1;background:#fde8e8"><small>⚠️ Pagos por revisar</small><b>${c.por_revisar}</b></div>` : ""}`;
+    $("top").innerHTML = c.mas_vendidos.length ? c.mas_vendidos.map((t, i) => `<li><span>${["🥇","🥈","🥉","4️⃣","5️⃣"][i]}</span><span class="grow">${esc(t.nombre)}</span><b>${t.cantidad}</b></li>`).join("")
+      : `<li class="vacio" style="display:block">Todavía no hay ventas hoy</li>`;
+    const etq = { PAGADA: ["", "Pagada"], PENDIENTE: ["pend", "Esperando"], CANCELADA: ["canc", "Cancelada"], SOSPECHOSA: ["sosp", "Revisar"] };
+    $("hist").innerHTML = vs.length ? vs.map((v) => `<li><div class="grow"><b>#${v.folio} · ${pesos(v.total)}</b>
+        <small>${v.creado} · ${esc(v.metodo_texto)} · ${v.items.map((i) => i.cantidad + "× " + esc(i.nombre)).join(", ")}</small></div>
+        <span class="etq ${etq[v.estado][0]}">${etq[v.estado][1]}</span></li>`).join("")
+      : `<li class="vacio" style="display:block"><span>🧾</span>Aquí aparecerán tus ventas</li>`;
+  } catch (e) { toast(e.message); }
+}
+
+// ---------- Productos ----------
+function pintarListaProductos() {
+  $("lista-prod").innerHTML = estado.productos.length ? estado.productos.map((p) => `<li><span style="font-size:28px">${esc(p.emoji)}</span>
+      <div class="grow"><b>${esc(p.nombre)}</b><small>${pesos(p.precio)}</small></div>
+      <button class="x" onclick="borrarProducto(${p.id})" aria-label="Quitar">🗑️</button></li>`).join("")
+    : `<li class="vacio" style="display:block"><span>🏷️</span>Agrega lo que vendes: así cobras con un toque.</li>`;
+}
+async function agregarProducto() {
+  try {
+    const p = await api("/api/pos/productos/", { method: "POST", body: { emoji: $("p-emoji").value, nombre: $("p-nombre").value, precio: $("p-precio").value.replace(",", ".") } });
+    estado.productos.push(p); $("p-nombre").value = ""; $("p-precio").value = ""; mostrarError("prod-error", "");
+    pintarListaProductos(); pintarGrid(); toast(`${p.nombre} agregado`); $("p-nombre").focus();
+  } catch (e) { mostrarError("prod-error", e.message); }
+}
+async function borrarProducto(id) {
+  await api(`/api/pos/productos/${id}/`, { method: "DELETE" });
+  estado.productos = estado.productos.filter((p) => p.id !== id); estado.carrito.delete(id);
+  pintarListaProductos(); pintarGrid();
+}
+
+// ---------- Cuenta ----------
+function pintarAjustes() {
+  $("aj-nombre").value = estado.negocio.nombre;
+  const c = estado.cuenta;
+  $("cuenta-estado").innerHTML = c ? `<div class="aviso" style="background:${c.estado === "ACTIVE" ? "var(--verde-claro)" : ""}">
+      ${c.estado === "ACTIVE" ? "✅" : c.estado === "ERROR" ? "⚠️" : "⏳"} Cuenta ${esc(c.clabe)}: <b>${esc(c.estado_texto)}</b></div>` : "";
+}
+async function registrarCuenta() {
+  try {
+    await api("/api/pos/cuenta/", { method: "POST", body: { titular: $("cta-titular").value, clabe: $("cta-clabe").value } });
+    const d = await api("/api/pos/negocio/"); estado.cuenta = d.cuenta;
+    mostrarError("cta-error", ""); $("cta-clabe").value = ""; pintarAjustes(); pintarAvisoCuenta(); toast("Cuenta guardada");
+  } catch (e) { mostrarError("cta-error", e.message); }
+}
+async function renombrar() {
+  try { const d = await api("/api/pos/negocio/", { method: "POST", body: { nombre: $("aj-nombre").value } });
+    estado.negocio = d.negocio; $("titulo").textContent = d.negocio.nombre; toast("Nombre guardado"); }
+  catch (e) { toast(e.message); }
+}
+
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js");
+if ("speechSynthesis" in window) speechSynthesis.getVoices();
+iniciar().catch((e) => toast(e.message));
+</script>
+</body>
+</html>

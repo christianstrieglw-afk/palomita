@@ -1,0 +1,16 @@
+{% load static %}{
+  "name": "Palomita · Punto de venta",
+  "short_name": "Palomita",
+  "description": "Cobra con CoDi sin comisiones",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f4f7f2",
+  "theme_color": "#16a34a",
+  "lang": "es-MX",
+  "icons": [
+    {"src": "{% static 'pos/icono-192.png' %}", "sizes": "192x192", "type": "image/png", "purpose": "any maskable"},
+    {"src": "{% static 'pos/icono-512.png' %}", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
+  ]
+}
