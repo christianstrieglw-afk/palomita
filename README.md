@@ -2,7 +2,8 @@
 
 **El punto de venta de bolsillo para cobrar con CoDi, sin comisiones y sin comprar equipo.**
 
-🌐 **App en vivo:** https://palomita.strieagle.com
+🌐 **App en vivo:** https://palomita.strieagle.com  
+🎬 **Video demo:** https://www.youtube.com/watch?v=O-NGNhHoVSE
 
 Proyecto para el [Hackatón México 2026](https://hackatonmexico.com/), construido con la API de [Pey](https://docs.pey.mx/).
 
